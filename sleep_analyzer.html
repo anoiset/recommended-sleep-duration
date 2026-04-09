@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sleep Baseline & Recommendation Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .date-selector {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #555;
+        }
+
+        input[type="date"] {
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            width: 250px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="date"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-left: 10px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 600;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .results {
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+
+        .warning-box {
+            background: #fff3e0;
+            border-left: 4px solid #ff9800;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+
+        .metric-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .metric-header {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: #444;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .status-indicator {
+            font-size: 24px;
+        }
+
+        .metric-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 12px;
+        }
+
+        .metric-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .metric-label {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .metric-unit {
+            font-size: 14px;
+            color: #999;
+            font-weight: 400;
+        }
+
+        .range-display {
+            background: #f0f4ff;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 14px;
+            color: #555;
+        }
+
+        .status-message {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .status-within {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .status-above {
+            background: #fff8e1;
+            color: #f57f17;
+        }
+
+        .status-below {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .baseline-info {
+            background: #f3e5f5;
+            border: 2px solid #9c27b0;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .baseline-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #6a1b9a;
+            margin-bottom: 15px;
+        }
+
+        .baseline-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .metric-row, .baseline-grid {
+                grid-template-columns: 1fr;
+            }
+
+            input[type="date"] {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+
+            button {
+                width: 100%;
+                margin-left: 0;
+            }
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #c62828;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💤 Sleep Baseline & Recommendation Analyzer</h1>
+            <p class="subtitle">Analyze your sleep patterns with personalized recommendations</p>
+        </header>
+
+        <div class="content">
+            <div class="date-selector">
+                <label for="analysisDate">Select a date to analyze:</label>
+                <input type="date" id="analysisDate" min="2025-10-03" max="2025-12-11">
+                <button onclick="analyzeSleep()">Analyze</button>
+            </div>
+
+            <div id="results" class="results"></div>
+        </div>
+    </div>
+
+    <script>
+        // Sleep data will be loaded from the JSON file
+        let sleepData = [];
+
+        // Load the sleep data
+        async function loadSleepData() {
+            try {
+                const response = await fetch('sleep_data_70_days.json');
+                sleepData = await response.json();
+                
+                // Set default date to last entry
+                if (sleepData.length > 0) {
+                    document.getElementById('analysisDate').value = sleepData[sleepData.length - 1].date;
+                }
+            } catch (error) {
+                console.error('Error loading sleep data:', error);
+                document.getElementById('results').innerHTML = 
+                    '<div class="error">Error loading sleep data. Please ensure sleep_data_70_days.json is in the same folder.</div>';
+                document.getElementById('results').classList.add('active');
+            }
+        }
+
+        // Calculate baseline using EWMA with outlier detection
+        function calculateBaseline(data, metricKey) {
+            const values = data.map(d => d[metricKey]);
+            const N = values.length;
+
+            if (N < 7) {
+                return null; // No baseline before day 7
+            }
+
+            // Seed with mean of first 6 nights
+            let baseline = values.slice(0, 6).reduce((a, b) => a + b, 0) / 6;
+            let lastDayIsOutlier = false;
+            let lastDayOutlierInfo = null;
+
+            // Calculate EWMA from day 7 onwards
+            for (let n = 6; n < N; n++) {
+                const alpha = 2 / Math.min(n + 2, 29); // Cap at 29 (day 28) to limit alpha decay
+                const currentValue = values[n];
+
+                // Get last min(N, 28) values for IQR calculation
+                const windowStart = Math.max(0, n - 27);
+                const window = values.slice(windowStart, n).sort((a, b) => a - b);
+                
+                // Calculate IQR
+                const q1Index = Math.floor(window.length * 0.25);
+                const q3Index = Math.floor(window.length * 0.75);
+                const Q1 = window[q1Index];
+                const Q3 = window[q3Index];
+                const IQR = Q3 - Q1;
+
+                // Determine fence multiplier
+                const k = (n + 1) < 14 ? 2.0 : 1.5;
+                
+                // Calculate fences
+                const lowerFence = Q1 - k * IQR;
+                const upperFence = Q3 + k * IQR;
+
+                // Check if outlier
+                let alphaEff = alpha;
+                const isOutlier = currentValue < lowerFence || currentValue > upperFence;
+                
+                if (isOutlier) {
+                    // Outlier detected - apply inverse proportional weighting
+                    const deviation = Math.abs(currentValue - baseline);
+                    if (deviation > 0) {
+                        const w = IQR / deviation;
+                        alphaEff = w * alpha;
+                    }
+                }
+
+                // Track if last day is an outlier
+                if (n === N - 1) {
+                    lastDayIsOutlier = isOutlier;
+                    if (isOutlier) {
+                        lastDayOutlierInfo = {
+                            value: currentValue,
+                            lowerFence: lowerFence,
+                            upperFence: upperFence,
+                            type: currentValue < lowerFence ? 'low' : 'high'
+                        };
+                    }
+                }
+
+                // Update baseline
+                baseline = alphaEff * currentValue + (1 - alphaEff) * baseline;
+            }
+
+            return { baseline, isOutlier: lastDayIsOutlier, outlierInfo: lastDayOutlierInfo };
+        }
+
+        // Calculate recommended sleep duration
+        function calculateRecommendedDuration(data, baseline) {
+            const N = data.length;
+            
+            if (N < 7) {
+                return null;
+            }
+
+            // Constants
+            const FLOOR = 7.0;
+            const GAMMA = 0.5;
+            const LAMBDA = 0.3;
+            const BETA = 1.0;
+            const RECOVERY_RATE = 0.20;
+            const MAX_RECOVERY = 1.5;
+            const ABSOLUTE_MIN = 7;
+            const ABSOLUTE_MAX = 9;
+
+            // Step 1: Compute reference baseline
+            const B_ref = baseline + GAMMA * Math.max(0, FLOOR - baseline);
+
+            // Step 2: Compute weighted sleep debt
+            // Get last 7 nights of sleep
+            const last7 = data.slice(Math.max(0, N - 7), N).map(d => d.sleep_duration);
+            
+            let D = 0;
+            for (let i = 0; i < last7.length; i++) {
+                const nightsAgo = last7.length - i; // 1 = last night
+                const deficit = Math.max(0, B_ref - last7[i]);
+                const weight = Math.exp(-LAMBDA * nightsAgo);
+                D += BETA * deficit * weight;
+            }
+
+            // Step 3: Compute recovery allocation
+            let R = RECOVERY_RATE * D;
+            R = Math.max(0, Math.min(R, MAX_RECOVERY));
+
+            // Step 4: Compute center point
+            let C = B_ref + R;
+            C = Math.max(ABSOLUTE_MIN, Math.min(C, ABSOLUTE_MAX));
+
+            return { center: C, debt: D, B_ref };
+        }
+
+        // Calculate REM sleep recommended range
+        function calculateRemRange(actualTSD) {
+            const REM_PCT_LOW = 0.20;
+            const REM_PCT_HIGH = 0.25;
+            // const REM_ABS_LOW = 1.5;
+            // const REM_ABS_HIGH = 2.25;
+
+            const pctLow = REM_PCT_LOW * actualTSD;
+            const pctHigh = REM_PCT_HIGH * actualTSD;
+
+            let remLow = pctLow;
+            let remHigh = pctHigh;
+
+            if (remLow > remHigh) {
+                remLow = remHigh;
+            }
+
+            return { low: remLow, high: remHigh };
+        }
+
+        // Calculate Deep sleep recommended range
+        function calculateDeepRange(actualTSD) {
+            const DEEP_PCT_LOW = 0.15;
+            const DEEP_PCT_HIGH = 0.20;
+            // const DEEP_ABS_LOW = 1.5;
+            // const DEEP_ABS_HIGH = 2.25;
+
+            const pctLow = DEEP_PCT_LOW * actualTSD;
+            const pctHigh = DEEP_PCT_HIGH * actualTSD;
+
+            let deepLow = pctLow;
+            let deepHigh = pctHigh;
+
+            if (deepLow > deepHigh) {
+                deepLow = deepHigh;
+            }
+
+            return { low: deepLow, high: deepHigh };
+        }
+
+        // Format hours to hours and minutes
+        function formatHours(hours) {
+            const h = Math.floor(hours);
+            const m = Math.round((hours - h) * 60);
+            return `${h}h ${m}m`;
+        }
+
+        // Get status indicator and message
+        function getStatus(actual, low, high) {
+            if (actual >= low && actual <= high) {
+                return { indicator: '✅', message: 'Within recommended range', class: 'status-within' };
+            } else if (actual > high) {
+                return { indicator: '🔼', message: 'Above recommended range', class: 'status-above' };
+            } else {
+                return { indicator: '🔽', message: 'Below recommended range', class: 'status-below' };
+            }
+        }
+
+        // Main analysis function
+        function analyzeSleep() {
+            const selectedDate = document.getElementById('analysisDate').value;
+            
+            if (!selectedDate) {
+                alert('Please select a date');
+                return;
+            }
+
+            // Get data up to and including selected date
+            const dataUpToDate = sleepData.filter(d => d.date <= selectedDate);
+            
+            if (dataUpToDate.length === 0) {
+                document.getElementById('results').innerHTML = 
+                    '<div class="error">No data available for the selected date.</div>';
+                document.getElementById('results').classList.add('active');
+                return;
+            }
+
+            // Get the actual data for the selected date
+            const selectedDayData = sleepData.find(d => d.date === selectedDate);
+            
+            if (!selectedDayData) {
+                document.getElementById('results').innerHTML = 
+                    '<div class="error">No sleep data recorded for this date.</div>';
+                document.getElementById('results').classList.add('active');
+                return;
+            }
+
+            const dayNumber = dataUpToDate.length;
+
+            // Check if we have enough data for baseline
+            if (dayNumber < 7) {
+                document.getElementById('results').innerHTML = 
+                    `<div class="warning-box">
+                        <strong>⚠️ Insufficient Data</strong><br>
+                        This is day ${dayNumber} of tracking. Baseline and recommendations require at least 7 days of data.<br>
+                        <strong>Actual sleep recorded on ${selectedDate}:</strong><br>
+                        • Total Sleep: ${formatHours(selectedDayData.sleep_duration)}<br>
+                        • REM Sleep: ${formatHours(selectedDayData.total_rem_sleep_duration)}<br>
+                        • Deep Sleep: ${formatHours(selectedDayData.total_deep_sleep_duration)}
+                    </div>`;
+                document.getElementById('results').classList.add('active');
+                return;
+            }
+
+            // Calculate baselines for all metrics
+            const tsdResult = calculateBaseline(dataUpToDate, 'sleep_duration');
+            const remResult = calculateBaseline(dataUpToDate, 'total_rem_sleep_duration');
+            const deepResult = calculateBaseline(dataUpToDate, 'total_deep_sleep_duration');
+            
+            const tsdBaseline = tsdResult.baseline;
+
+            // Calculate recommended durations and ranges
+            const tsdRecommendation = calculateRecommendedDuration(dataUpToDate, tsdBaseline);
+            const remRange = calculateRemRange(tsdRecommendation.center);
+            const deepRange = calculateDeepRange(tsdRecommendation.center);
+
+            // Get actual values
+            const actualTSD = selectedDayData.sleep_duration;
+            const actualREM = selectedDayData.total_rem_sleep_duration;
+            const actualDeep = selectedDayData.total_deep_sleep_duration;
+
+            // Get statuses
+            const remStatus = getStatus(actualREM, remRange.low, remRange.high);
+            const deepStatus = getStatus(actualDeep, deepRange.low, deepRange.high);
+
+            // Build outlier badges
+            const tsdOutlierBadge = tsdResult.isOutlier ? 
+                `<span style="background: #ff9800; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; margin-left: 10px;">⚠️ Outlier ${tsdResult.outlierInfo.type === 'low' ? '(Low)' : '(High)'}</span>` : '';
+            const remOutlierBadge = remResult.isOutlier ? 
+                `<span style="background: #ff9800; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; margin-left: 10px;">⚠️ Outlier ${remResult.outlierInfo.type === 'low' ? '(Low)' : '(High)'}</span>` : '';
+            const deepOutlierBadge = deepResult.isOutlier ? 
+                `<span style="background: #ff9800; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px; margin-left: 10px;">⚠️ Outlier ${deepResult.outlierInfo.type === 'low' ? '(Low)' : '(High)'}</span>` : '';
+
+            // Build results HTML
+            const resultsHTML = `
+                <div class="info-box">
+                    <strong>Analysis for ${selectedDate}</strong> (Day ${dayNumber} of tracking)
+                </div>
+
+                <div class="baseline-info">
+                    <div class="baseline-title">📊 Current Baseline (EWMA)</div>
+                    <div class="baseline-grid">
+                        <div class="metric-item">
+                            <div class="metric-label">Total Sleep</div>
+                            <div class="metric-value">${formatHours(tsdBaseline)}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span>🌙 Total Sleep Duration${tsdOutlierBadge}</span>
+                    </div>
+                    <div class="metric-row">
+                        <div class="metric-item">
+                            <div class="metric-label">Actual</div>
+                            <div class="metric-value">${formatHours(actualTSD)}</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-label">Recommended</div>
+                            <div class="metric-value">${formatHours(tsdRecommendation.center)}</div>
+                        </div>
+                    </div>
+                    <div class="range-display">
+                        📈 Reference Baseline: ${formatHours(tsdRecommendation.B_ref)} | 
+                        💤 Sleep Debt: ${formatHours(tsdRecommendation.debt)}
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span>👁️ REM Sleep${remOutlierBadge}</span>
+                        <span class="status-indicator">${remStatus.indicator}</span>
+                    </div>
+                    <div class="metric-row">
+                        <div class="metric-item">
+                            <div class="metric-label">Actual</div>
+                            <div class="metric-value">${formatHours(actualREM)}</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-label">Optimal Range</div>
+                            <div class="metric-value">${formatHours(remRange.low)} - ${formatHours(remRange.high)}</div>
+                        </div>
+                    </div>
+                    <div class="range-display">
+                        🎯 Target: 20-25% of recommended sleep duration
+                    </div>
+                    <div class="status-message ${remStatus.class}">
+                        ${remStatus.indicator} ${remStatus.message}
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span>🌊 Deep Sleep${deepOutlierBadge}</span>
+                        <span class="status-indicator">${deepStatus.indicator}</span>
+                    </div>
+                    <div class="metric-row">
+                        <div class="metric-item">
+                            <div class="metric-label">Actual</div>
+                            <div class="metric-value">${formatHours(actualDeep)}</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-label">Optimal Range</div>
+                            <div class="metric-value">${formatHours(deepRange.low)} - ${formatHours(deepRange.high)}</div>
+                        </div>
+                    </div>
+                    <div class="range-display">
+                        🎯 Target: 15-20% of recommended sleep duration
+                    </div>
+                    <div class="status-message ${deepStatus.class}">
+                        ${deepStatus.indicator} ${deepStatus.message}
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('results').innerHTML = resultsHTML;
+            document.getElementById('results').classList.add('active');
+        }
+
+        // Load data when page loads
+        window.addEventListener('load', loadSleepData);
+    </script>
+</body>
+</html>
